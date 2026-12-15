@@ -1,0 +1,106 @@
+<style>
+  .quota-board {
+    --row: 30px; --small: 14px; --text: 17px; --big: 28px; --plot: 76px;
+    display: flex; flex-direction: column; width: 100%; height: 100%;
+    color: black; background: white; font: 500 var(--text)/1.1 "Inter Variable", Inter, sans-serif;
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .screen--v2 .quota-board {
+    --row: 37px; --small: 17px; --text: 21px; --big: 36px; --plot: 130px;
+  }
+  .screen--v2 .quota-board:not(:has(.quota-extra)) { --row: 54px; --plot: 190px; }
+  .quota-board * { box-sizing: border-box; }
+  .quota-head, .quota-summary, .quota-axis, .quota-week {
+    display: flex; align-items: center; gap: 8px;
+  }
+  .quota-head { padding-bottom: 9px; border-bottom: 3px solid; }
+  .quota-head strong { font-size: 1.35em; letter-spacing: -.04em; margin-right: auto; }
+  .quota-head span { font-size: var(--small); font-weight: 600; }
+  .quota-head .quota-mode { border: 1.5px solid; padding: 4px 8px; border-radius: 5px; text-transform: capitalize; }
+  .quota-panels { display: flex; flex: 1; margin-top: 10px; }
+  .quota-panel { flex: 1; min-width: 0; }
+  .quota-panel + .quota-panel { border-left: 2px solid; padding-left: 16px; margin-left: 16px; }
+  .quota-summary { margin-bottom: 8px; font-size: var(--small); }
+  .quota-summary strong { font-size: var(--big); letter-spacing: -.045em; }
+  .quota-summary b { margin-left: auto; font-size: var(--big); letter-spacing: -.04em; }
+  .quota-plot { position: relative; height: var(--plot); display: flex; align-items: center; }
+  .quota-scale { display: flex; flex-direction: column; justify-content: space-between; height: 100%; width: 36px; font-size: 13px; }
+  .quota-plot svg { width: calc(100% - 40px); height: calc(100% - 10px); overflow: visible; }
+  .quota-plot path { fill: none; stroke: black; vector-effect: non-scaling-stroke; }
+  .quota-empty { margin: auto; font-size: var(--text); }
+  .quota-axis { justify-content: space-between; font-size: var(--small); margin: 2px 0 10px; }
+  .quota-line {
+    display: grid; align-items: center; grid-template-columns: 28px 1fr 15% 33% 21%;
+    height: var(--row); border-bottom: 1px solid; text-align: right;
+  }
+  .quota-line > :nth-child(2) { text-align: left; padding-left: 5px; }
+  .quota-line.quota-cols { height: 1.8em; background: black; color: white; font-weight: 700; font-size: var(--small); }
+  .quota-line > :first-child { text-align: center; font-weight: 700; }
+  .quota-line > :last-child { padding-right: 5px; font-size: var(--small); }
+  .quota-first { font-weight: 750; }
+  .quota-first > :first-child { background: black; color: white; border-radius: 4px; padding: 2px 0; }
+  .quota-week { justify-content: flex-end; padding-left: 12px; }
+  .quota-week i { flex: 1; height: 12px; border: 1.5px solid; border-radius: 2px; overflow: hidden; }
+  .quota-week i span { display: block; height: 100%; background: black; }
+  .quota-week > span { min-width: 2.7em; }
+  .quota-more { margin-top: 5px; font-size: var(--small); text-align: center; }
+  .quota-extra, .screen--v2 .quota-og { display: none; }
+  .screen--v2 .quota-extra { display: grid; }
+</style>
+<div class="quota-board">
+  <div class="quota-head">
+    <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
+      <rect width="28" height="28" rx="6" fill="black"/>
+      <path d="M5 7h6v6h6v6h6" fill="none" stroke="white" stroke-width="3"/>
+    </svg>
+    <strong>Subscription usage</strong>
+    {% if strategy %}<span class="quota-mode">{{ strategy | escape }}</span>{% endif %}
+    <span>{{ updated | escape }}</span>
+  </div>
+  <div class="quota-panels">
+    {% for p in panels %}
+      <div class="quota-panel">
+        <div class="quota-summary">
+          <strong>{{ p.name | escape }}</strong>
+          <span>{{ p.ready }}/{{ p.total }} ready</span>
+          <b>{% if p.left >= 0 %}{{ p.left }}%{% else %}–{% endif %}</b> left
+        </div>
+        <div class="quota-plot">
+          {% if p.path contains 'L' %}
+            <div class="quota-scale"><span>100</span><span>50</span><span>0%</span></div>
+            <svg viewBox="0 0 336 100" preserveAspectRatio="none">
+              <path d="M0 0H336M0 50H336M0 100H336" stroke-width="1" stroke-dasharray="2 5"/>
+              <path d="{{ p.path | escape }}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+              {% if p.left >= 0 %}<circle cx="336" cy="{{ 100 | minus: p.left }}" r="4" fill="black"/>{% endif %}
+            </svg>
+          {% else %}
+            <div class="quota-empty">Waiting for quota history</div>
+          {% endif %}
+        </div>
+        <div class="quota-axis">
+          <span>7 days ago</span><b>Avg. weekly quota left{% if p.known < p.total %} ({{ p.known }}/{{ p.total }}){% endif %}</b><span>Now</span>
+        </div>
+        <div class="quota-line quota-cols">
+          <span>#</span><span>Account</span><span>5h left</span><span>Week left</span><span>Reset</span>
+        </div>
+        {% for r in p.rows %}
+          <div class="quota-line{% if forloop.index > 7 %} quota-extra{% endif %}{% if r.rank == 1 %} quota-first{% endif %}">
+            <span>{% if r.rank > 0 %}{{ r.rank }}{% elsif r.state != '' %}–{% else %}↻{% endif %}</span>
+            <span>{{ r.label | escape }}</span>
+            <span>{% if r.short >= 0 %}{{ r.short }}%{% else %}–{% endif %}</span>
+            <div class="quota-week">
+              {% if r.week >= 0 %}
+                <i><span style="width:{{ r.week }}%"></span></i><span>{{ r.week }}%</span>
+              {% else %}–{% endif %}
+            </div>
+            <span>{% if r.state != '' %}<b>{{ r.state | escape }}</b>{% else %}{{ r.reset | default: '–' | escape }}{% endif %}</span>
+          </div>
+        {% endfor %}
+        {% if p.total > 7 %}<div class="quota-more quota-og">+{{ p.total | minus: 7 }} more</div>{% endif %}
+        {% if p.total > 12 %}<div class="quota-more quota-extra">+{{ p.total | minus: 12 }} more</div>{% endif %}
+      </div>
+    {% else %}
+      <div class="quota-empty">{% if updated %}No Claude or Codex subscriptions found{% else %}Waiting for the first proxy update{% endif %}</div>
+    {% endfor %}
+  </div>
+</div>
