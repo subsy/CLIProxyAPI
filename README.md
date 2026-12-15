@@ -167,6 +167,8 @@ CLIProxyAPI Guides: [https://help.router-for.me/](https://help.router-for.me/)
 
 [Claude Code with a Codex backend](examples/claude-code-codex/README.md): optional visible progress, classifier routing, image-tool pass-through, and latency diagnostics.
 
+[TRMNL subscription display](cmd/trmnl/README.md) shows Claude and Codex quota, routing order and seven-day burndown charts on the Original and X.
+
 ## Management API
 
 see [MANAGEMENT_API.md](https://help.router-for.me/management/api)
