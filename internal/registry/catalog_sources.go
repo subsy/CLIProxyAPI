@@ -31,7 +31,7 @@ type catalogUpdater struct {
 	parentDone      <-chan struct{}
 	fetch           func(context.Context, string) ([]byte, error)
 	fetchWithSource func(context.Context, string) ([]byte, string, error)
-	publish         func([]byte) ([]string, error)
+	publish         func([]byte, string) ([]string, error)
 }
 
 func (u *catalogUpdater) fetchCatalog(ctx context.Context, source string) ([]byte, string, error) {
@@ -117,7 +117,7 @@ func (u *catalogUpdater) refresh(ctx context.Context, source string, generation 
 		u.mu.Unlock()
 		return
 	}
-	changed, errPublish := u.publish(data)
+	changed, errPublish := u.publish(data, source)
 	if errPublish == nil {
 		u.publishedSeq = seq
 	}
@@ -218,7 +218,7 @@ func (u *catalogUpdater) refreshOnDemand(ctx context.Context, fallbackSource str
 			Refreshed: true,
 		}, nil
 	}
-	changed, errPublish := u.publish(data)
+	changed, errPublish := u.publish(data, source)
 	if errPublish == nil {
 		u.publishedSeq = seq
 	}
@@ -320,7 +320,7 @@ func validateCatalogBytes(data []byte) error {
 	return validateModelsCatalog(&parsed)
 }
 
-func publishCatalogBytes(data []byte) ([]string, error) {
+func publishCatalogBytes(data []byte, source string) ([]string, error) {
 	var parsed staticModelsJSON
 	if errUnmarshal := json.Unmarshal(data, &parsed); errUnmarshal != nil {
 		return nil, errUnmarshal
@@ -328,6 +328,7 @@ func publishCatalogBytes(data []byte) ([]string, error) {
 	if errValidate := validateModelsCatalog(&parsed); errValidate != nil {
 		return nil, errValidate
 	}
+	parsed.addClaude56Defaults(source)
 	old := getModels()
 	if len(parsed.Meta) == 0 && old != nil {
 		parsed.Meta = old.Meta
@@ -355,14 +356,14 @@ var generalCatalogUpdater = &catalogUpdater{
 }
 var codexCatalogUpdater = &catalogUpdater{
 	fetchWithSource: dynamicCatalogFetcherWithSource(embeddedCodexClientModelsJSON, &codexClientModelsURLs, ValidateCodexClientModelsJSON),
-	publish: func(data []byte) ([]string, error) {
+	publish: func(data []byte, _ string) ([]string, error) {
 		_, errLoad := loadCodexClientModelsFromBytes(data, "catalog")
 		return nil, errLoad
 	},
 }
 var devinCatalogUpdater = &catalogUpdater{
 	fetchWithSource: dynamicCatalogFetcherWithSource(embeddedDevinModelsJSON, &devinModelsURLs, validateDevinCatalogBytes),
-	publish: func(data []byte) ([]string, error) {
+	publish: func(data []byte, _ string) ([]string, error) {
 		changed, errLoad := loadDevinModelsFromBytes(data, "catalog")
 		if errLoad == nil && changed {
 			return []string{"devin"}, nil
