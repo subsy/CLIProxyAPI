@@ -83,7 +83,7 @@ func TestCatalogSourceSwitchRejectsStalePublication(t *testing.T) {
 			}
 			return []byte(source), nil
 		},
-		publish: func(data []byte) ([]string, error) { published <- string(data); return nil, nil },
+		publish: func(data []byte, _ string) ([]string, error) { published <- string(data); return nil, nil },
 	}
 	go func() { u.refresh(ctx, "old", 1); close(done) }()
 	<-started
@@ -116,14 +116,14 @@ func TestCatalogRefreshKeepsLastValidData(t *testing.T) {
 	last := "last valid"
 	u := &catalogUpdater{
 		fetch:   func(context.Context, string) ([]byte, error) { return nil, errors.New("unavailable") },
-		publish: func(data []byte) ([]string, error) { last = string(data); return nil, nil },
+		publish: func(data []byte, _ string) ([]string, error) { last = string(data); return nil, nil },
 	}
 	u.refresh(context.Background(), "", 0)
 	if last != "last valid" {
 		t.Fatal("failed fetch changed catalog")
 	}
 	u.fetch = func(context.Context, string) ([]byte, error) { return []byte("invalid"), nil }
-	u.publish = func([]byte) ([]string, error) { return nil, errors.New("invalid") }
+	u.publish = func([]byte, string) ([]string, error) { return nil, errors.New("invalid") }
 	u.refresh(context.Background(), "", 0)
 	if last != "last valid" {
 		t.Fatal("invalid catalog changed data")
@@ -204,8 +204,8 @@ func TestRefreshModelCatalogsOnDemand(t *testing.T) {
 	codexPublished := make(chan struct{}, 8)
 	devinPublished := make(chan struct{}, 8)
 	generalCatalogUpdater.mu.Lock()
-	generalCatalogUpdater.publish = func(data []byte) ([]string, error) {
-		changed, errPub := oldGeneralPublish(data)
+	generalCatalogUpdater.publish = func(data []byte, source string) ([]string, error) {
+		changed, errPub := oldGeneralPublish(data, source)
 		if errPub == nil {
 			select {
 			case generalPublished <- struct{}{}:
@@ -216,8 +216,8 @@ func TestRefreshModelCatalogsOnDemand(t *testing.T) {
 	}
 	generalCatalogUpdater.mu.Unlock()
 	codexCatalogUpdater.mu.Lock()
-	codexCatalogUpdater.publish = func(data []byte) ([]string, error) {
-		changed, errPub := oldCodexPublish(data)
+	codexCatalogUpdater.publish = func(data []byte, source string) ([]string, error) {
+		changed, errPub := oldCodexPublish(data, source)
 		if errPub == nil {
 			select {
 			case codexPublished <- struct{}{}:
@@ -228,8 +228,8 @@ func TestRefreshModelCatalogsOnDemand(t *testing.T) {
 	}
 	codexCatalogUpdater.mu.Unlock()
 	devinCatalogUpdater.mu.Lock()
-	devinCatalogUpdater.publish = func(data []byte) ([]string, error) {
-		changed, errPub := oldDevinPublish(data)
+	devinCatalogUpdater.publish = func(data []byte, source string) ([]string, error) {
+		changed, errPub := oldDevinPublish(data, source)
 		if errPub == nil {
 			select {
 			case devinPublished <- struct{}{}:
@@ -368,7 +368,7 @@ func TestRefreshModelCatalogsOnDemand(t *testing.T) {
 			}
 			return []byte(source), nil
 		},
-		publish: func(data []byte) ([]string, error) {
+		publish: func(data []byte, _ string) ([]string, error) {
 			published <- string(data)
 			return nil, nil
 		},
@@ -413,7 +413,7 @@ func TestRefreshModelCatalogsOnDemand(t *testing.T) {
 			}
 			return []byte("fresh-v2"), nil
 		},
-		publish: func(data []byte) ([]string, error) {
+		publish: func(data []byte, _ string) ([]string, error) {
 			currentPublished = string(data)
 			return nil, nil
 		},
@@ -549,10 +549,10 @@ func TestCopilotCatalogOmissionAndEmptySection(t *testing.T) {
 		{"empty", `{"copilot":[]}`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			if _, err := publishCatalogBytes([]byte(`{"copilot":[{"id":"custom"}]}`)); err != nil {
+			if _, err := publishCatalogBytes([]byte(`{"copilot":[{"id":"custom"}]}`), "custom"); err != nil {
 				t.Fatal(err)
 			}
-			changed, err := publishCatalogBytes([]byte(tc.raw))
+			changed, err := publishCatalogBytes([]byte(tc.raw), "custom")
 			if err != nil || !slices.Contains(changed, "copilot") {
 				t.Fatalf("publish: changed=%v err=%v", changed, err)
 			}

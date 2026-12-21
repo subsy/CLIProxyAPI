@@ -198,7 +198,7 @@ func TestGetXAIModelsPreservesVideo15LiteAfterCatalogRefresh(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := publishCatalogBytes(payload); err != nil {
+	if _, err := publishCatalogBytes(payload, "custom"); err != nil {
 		t.Fatalf("publish catalog without Lite: %v", err)
 	}
 

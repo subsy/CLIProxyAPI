@@ -23,7 +23,7 @@ func TestCatalogPolicyHotReload(t *testing.T) {
 		published := make(chan string, 8)
 		return &catalogUpdater{
 			fetch:   func(ctx context.Context, source string) ([]byte, error) { return []byte(source), nil },
-			publish: func(data []byte) ([]string, error) { published <- string(data); return nil, nil },
+			publish: func(data []byte, _ string) ([]string, error) { published <- string(data); return nil, nil },
 		}, published
 	}
 	var general, codex, devin <-chan string
