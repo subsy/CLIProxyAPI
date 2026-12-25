@@ -152,7 +152,7 @@ func buildRoutingOverviewCredential(auth *coreauth.Auth, usage dashboard.Credent
 		Disabled:      auth.Disabled,
 		Unavailable:   unavailable,
 		RetryAt:       retryAt,
-		Websockets:    coreauth.WebsocketsEnabled(auth),
+		Websockets:    coreauth.AuthWebsocketsEnabled(auth),
 		RoutingTier:   routingTierNames[tier],
 		WeeklyResetAt: weeklyReset,
 		ObservedAt:    auth.Quota.ObservedAt,

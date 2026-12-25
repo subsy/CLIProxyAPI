@@ -19,8 +19,8 @@ func TestWebsocketsEnabledDefaults(t *testing.T) {
 		{"api key explicit true", &Auth{Provider: "codex", Attributes: map[string]string{AttributeAuthKind: AuthKindAPIKey, "websockets": "true"}}, true},
 	}
 	for _, tc := range cases {
-		if got := WebsocketsEnabled(tc.auth); got != tc.want {
-			t.Errorf("%s: WebsocketsEnabled() = %v, want %v", tc.name, got, tc.want)
+		if got := AuthWebsocketsEnabled(tc.auth); got != tc.want {
+			t.Errorf("%s: AuthWebsocketsEnabled() = %v, want %v", tc.name, got, tc.want)
 		}
 	}
 }
