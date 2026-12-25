@@ -68,7 +68,9 @@ func (h *OpenAIAPIHandler) OpenAIModels(c *gin.Context) {
 
 	if _, ok := c.Request.URL.Query()["client_version"]; ok {
 		clientVersion := c.Query("client_version")
-		body, errMarshal := codexmodels.MarshalCompact(h.codexClientModelsResponseFor(allModels, clientVersion))
+		catalog := h.codexClientModelsResponseFor(allModels, clientVersion)
+		h.ApplyDecisionsModelCapabilities(c, catalog, nil)
+		body, errMarshal := codexmodels.MarshalCompact(catalog)
 		if errMarshal != nil {
 			c.JSON(http.StatusInternalServerError, handlers.ErrorResponse{
 				Error: handlers.ErrorDetail{
@@ -932,6 +934,7 @@ func (h *OpenAIAPIHandler) handleStreamResult(c *gin.Context, flusher http.Flush
 			if errMsg.StatusCode > 0 {
 				status = errMsg.StatusCode
 			}
+			status, _ = h.ResolveCooldownStatusCode(status, errMsg.Error)
 			errText := http.StatusText(status)
 			if errMsg.Error != nil && errMsg.Error.Error() != "" {
 				errText = errMsg.Error.Error()
