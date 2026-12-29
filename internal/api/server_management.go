@@ -19,6 +19,9 @@ func (s *Server) registerManagementRoutes() {
 	if !s.managementRoutesRegistered.CompareAndSwap(false, true) {
 		return
 	}
+	// Deferred so it runs after every route below, and up here so that upstream
+	// removing the v0 routes neither conflicts with this line nor takes it along.
+	defer s.registerManagementV0CompatRoutes()
 
 	log.Info("management routes registered after secret key configuration")
 
