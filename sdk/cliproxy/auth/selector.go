@@ -18,7 +18,6 @@ import (
 	"github.com/MoeForge/moego/json"
 	"github.com/MoeForge/moego/ojson"
 	"github.com/MoeForge/moego/regexp"
-	internalconfig "github.com/router-for-me/CLIProxyAPI/v8/internal/config"
 	"github.com/router-for-me/CLIProxyAPI/v8/internal/logging"
 	"github.com/router-for-me/CLIProxyAPI/v8/internal/thinking"
 	"github.com/router-for-me/CLIProxyAPI/v8/internal/util"
@@ -413,23 +412,6 @@ func (e *modelCooldownError) SafeResponseHeaders() http.Header {
 	headers.Set("Retry-After", strconv.FormatInt(e.resetSeconds(), 10))
 	return headers
 }
-
-// Routing strategy names accepted in routing.strategy.
-const (
-	RoutingStrategyRoundRobin         = "round-robin"
-	RoutingStrategyWeightedRoundRobin = "weighted-round-robin"
-	RoutingStrategyFillFirst          = "fill-first"
-	RoutingStrategyResetSoonest       = "reset-soonest"
-)
-
-// NormalizeRoutingStrategy maps a configured strategy name or alias to its canonical name.
-// An empty value means the default round-robin; unknown values report false.
-func NormalizeRoutingStrategy(strategy string) (string, bool) {
-	return internalconfig.NormalizeRoutingStrategy(strategy)
-}
-
-// AuthPriority returns the routing priority tier of a credential; higher tiers are tried first.
-func AuthPriority(auth *Auth) int { return authPriority(auth) }
 
 func (e *modelCooldownError) Headers() http.Header {
 	headers := e.SafeResponseHeaders()
