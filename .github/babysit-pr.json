@@ -1,0 +1,7 @@
+{
+  "$comment": [
+    "Policy for the babysit-pr skill, read from the base branch.",
+    "The owner merges every PR here, tests-only ones included."
+  ],
+  "autoMerge": "never"
+}
