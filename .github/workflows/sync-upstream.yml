@@ -66,9 +66,15 @@ jobs:
         if: steps.merge.outputs.changed == 'true'
         run: |
           go build ./...
-          # Some of upstream's tests fail at random. The second run repeats only the packages that
-          # failed (the rest are cached), so a real failure still stops the sync.
-          go test ./... || go test ./...
+          # Several of upstream's tests fail at random, on upstream alone too. So failed packages run
+          # once more (Go caches the ones that passed), and a warning on the run names what failed
+          # first. A test that fails twice stops the sync.
+          log="$RUNNER_TEMP/tests.log"
+          go test ./... >"$log" 2>&1 || {
+            cat "$log"
+            echo "::warning::failed on the first try: $(grep -E '^(--- FAIL|FAIL[[:space:]])' "$log" | tr '\n' ';')"
+            go test ./...
+          }
 
       - name: Push
         if: steps.merge.outputs.changed == 'true'
