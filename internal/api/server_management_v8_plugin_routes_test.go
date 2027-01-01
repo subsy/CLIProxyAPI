@@ -96,6 +96,11 @@ func TestV0OnlyServesPluginRoutes(t *testing.T) {
 		"POST /v0/management/plugins/:id/quota/reset":  true,
 		"GET /v0/management/plugin-store":              true,
 		"POST /v0/management/plugin-store/:id/install": true,
+		// This fork keeps these four: see server_management_v0_compat.go.
+		"GET /v0/management/auth-files":        true,
+		"GET /v0/management/auth-files/models": true,
+		"POST /v0/management/api-call":         true,
+		"POST /v0/management/reset-quota":      true,
 	}
 	for _, route := range s.engine.Routes() {
 		if strings.HasPrefix(route.Path, "/v0/") {
@@ -130,7 +135,6 @@ func TestV0OnlyServesPluginRoutes(t *testing.T) {
 		{http.MethodGet, "/v0/management/codex-auth-url"},
 		{http.MethodGet, "/v0/management/oauth-callback"},
 		{http.MethodPost, "/v0/management/oauth-callback"},
-		{http.MethodPost, "/v0/management/api-call"},
 		{http.MethodGet, "/v0/management/quota/providers"},
 		{http.MethodPost, "/v0/management/quota/fetch"},
 		{http.MethodPost, "/v0/management/quota/reset"},

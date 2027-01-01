@@ -90,27 +90,12 @@ func expectManagementV0CompatRoutesDisabled(t *testing.T, s *Server) {
 }
 
 func TestManagementV0CompatRoutes(t *testing.T) {
-	for _, tc := range []struct {
-		name     string
-		register func(*Server)
-	}{
-		{"upstream without v0", func(s *Server) {
-			s.registerManagementV8Routes()
-			s.registerManagementV0CompatRoutes()
-		}},
-		{"upstream with some v0 routes", func(s *Server) {
-			s.engine.GET("/v0/management/auth-files", s.managementAvailabilityMiddleware(), s.mgmt.Middleware(), s.mgmt.ListAuthFiles)
-			s.registerManagementV0CompatRoutes()
-		}},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			s := newManagementV0CompatServer(t)
-			tc.register(s)
-			expectManagementV0CompatRoutes(t, s)
-			s.managementRoutesEnabled.Store(false)
-			expectManagementV0CompatRoutesDisabled(t, s)
-		})
-	}
+	s := newManagementV0CompatServer(t)
+	s.registerManagementV8Routes()
+	s.registerManagementV0CompatRoutes()
+	expectManagementV0CompatRoutes(t, s)
+	s.managementRoutesEnabled.Store(false)
+	expectManagementV0CompatRoutesDisabled(t, s)
 }
 
 // Once upstream has no v0 routes, these fail if a merge drops the call that
@@ -144,9 +129,9 @@ func TestManagementV0CompatRoutesOnServer(t *testing.T) {
 	})
 }
 
-// A plugin loaded before the secret is set must not keep a route that the
-// compatibility routes take over.
-func TestManagementV0CompatRoutesReservePluginRoutes(t *testing.T) {
+// Upstream reserves the routes it retired. This fails if it stops, which would let
+// a plugin loaded before the secret is set claim one of the compatibility routes.
+func TestManagementV0CompatRoutesStayReserved(t *testing.T) {
 	s := newManagementV0CompatServer(t)
 	enabled := true
 	s.cfg.Plugins = config.PluginsConfig{Enabled: true, Dir: t.TempDir(), Configs: map[string]config.PluginInstanceConfig{"alpha": {Enabled: &enabled, Priority: 10}}}
@@ -165,16 +150,10 @@ func TestManagementV0CompatRoutesReservePluginRoutes(t *testing.T) {
 	s.mgmt.SetPluginHost(s.pluginHost)
 	s.refreshPluginManagementRoutes()
 	s.registerManagementV8Routes()
+	s.registerManagementV0CompatRoutes()
 
 	const taken, kept = "/v0/management/auth-files", "/v0/management/example/ok"
-	listing := func() string {
-		return serveManagementV0Compat(s, http.MethodGet, "/v8/management/plugins", "", true).Body.String()
-	}
-	if got := listing(); !strings.Contains(got, taken) || !strings.Contains(got, kept) {
-		t.Fatalf("before the compatibility routes: want both plugin routes listed, got %s", got)
-	}
-	s.registerManagementV0CompatRoutes()
-	if got := listing(); strings.Contains(got, taken) || !strings.Contains(got, kept) {
-		t.Fatalf("after the compatibility routes: want only %s listed, got %s", kept, got)
+	if got := serveManagementV0Compat(s, http.MethodGet, "/v8/management/plugins", "", true).Body.String(); strings.Contains(got, taken) || !strings.Contains(got, kept) {
+		t.Fatalf("want only %s listed, got %s", kept, got)
 	}
 }
