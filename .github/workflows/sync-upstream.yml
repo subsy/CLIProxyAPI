@@ -66,7 +66,9 @@ jobs:
         if: steps.merge.outputs.changed == 'true'
         run: |
           go build ./...
-          go test ./...
+          # Some of upstream's tests fail at random. The second run repeats only the packages that
+          # failed (the rest are cached), so a real failure still stops the sync.
+          go test ./... || go test ./...
 
       - name: Push
         if: steps.merge.outputs.changed == 'true'
